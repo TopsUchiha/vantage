@@ -43,4 +43,13 @@ alter table shipments add column if not exists comment text;
 alter table shipments add column if not exists carrier_ref text;
 update shipments set carrier_ref = 'CR-' || upper(substr(md5(id::text), 1, 8)) where carrier_ref is null;
 create unique index if not exists shipments_carrier_ref_key on shipments(carrier_ref);
+create table if not exists reviews (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  rating int not null check (rating between 1 and 5),
+  body text not null,
+  status text not null default 'PENDING' check (status in ('PENDING','APPROVED','REJECTED')),
+  created_at timestamptz not null default now()
+);
+create index if not exists reviews_status_idx on reviews(status, created_at desc);
 `

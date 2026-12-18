@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/auth'
-import { newMessageCount } from '@/lib/admin-data'
+import { newMessageCount, pendingReviewCount } from '@/lib/admin-data'
 import { ADMIN_BASE } from '@/lib/admin-path'
 import { AdminNav } from '@/components/admin/admin-nav'
 import { AdminFooter } from '@/components/admin/admin-footer'
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin()
-  const n = await newMessageCount()
+  const [n, reviews] = await Promise.all([newMessageCount(), pendingReviewCount()])
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-white/10 bg-navy-dark/80 backdrop-blur print:hidden">
@@ -25,7 +25,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
                 <span className="mt-1 text-xs font-medium tracking-[0.3em] text-gold">CONTROL PANEL</span>
               </span>
             </Link>
-            <AdminNav base={ADMIN_BASE} newMessages={n} />
+            <AdminNav base={ADMIN_BASE} newMessages={n} pendingReviews={reviews} />
           </div>
           <form action={logout}>
             <button className={ui.secondary}>Log out</button>

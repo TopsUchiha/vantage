@@ -55,6 +55,19 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  --animate-pulse-ring: pulse-ring 2s ease-out infinite;
+
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.6);
+      opacity: 0.9;
+    }
+    100% {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
 }
 
 :root {
@@ -157,4 +170,26 @@
     background-color: var(--navy);
     color: #ffffff;
   }
+}
+
+/* Mapbox popup theming */
+.shipment-popup .mapboxgl-popup-content {
+  padding: 0;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+}
+.shipment-popup .mapboxgl-popup-tip {
+  border-top-color: #ffffff;
+  border-bottom-color: #ffffff;
+}
+.shipment-popup .mapboxgl-popup-close-button {
+  font-size: 18px;
+  width: 28px;
+  height: 28px;
+  color: #5b6472;
+}
+.mapboxgl-ctrl-attrib {
+  font-size: 10px;
 }

@@ -4,11 +4,12 @@ import Link from 'next/link'
 import { useSelectedLayoutSegment } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
-export function AdminNav({ base, newMessages }: { base: string; newMessages: number }) {
+export function AdminNav({ base, newMessages, pendingReviews }: { base: string; newMessages: number; pendingReviews: number }) {
   const seg = useSelectedLayoutSegment()
   const items = [
     { label: 'Shipments', href: base, active: seg === null || seg === 'shipments', badge: 0 },
     { label: 'Messages', href: `${base}/messages`, active: seg === 'messages', badge: newMessages },
+    { label: 'Reviews', href: `${base}/reviews`, active: seg === 'reviews', badge: pendingReviews },
   ]
   return (
     <nav className="flex gap-1.5">
