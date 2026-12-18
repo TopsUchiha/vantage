@@ -68,7 +68,8 @@ async function newCarrierRef() {
 const cap = (v: string | null, n: number) => (v ? v.slice(0, n) : null)
 
 function parsePackages(f: FormData) {
-  return [0, 1, 2]
+  const count = Math.min(10, Math.max(3, Number(s(f, 'pkgCount')) || 3))
+  return Array.from({ length: count }, (_, i) => i)
     .map((i) => {
       const g = (k: string) => s(f, `pkg${k}${i}`)
       return { qty: g('Qty'), type: g('Type'), description: g('Desc'), length: g('L'), width: g('W'), height: g('H'), weight: g('Kg') }
@@ -108,14 +109,42 @@ export async function createShipment(f: FormData) {
   redirect(`${ADMIN_BASE}/shipments/${row.id}`)
 }
 
-export async function updateShipmentInfo(f: FormData) {
+export async function updateShipment(f: FormData) {
   await requireAdmin()
   const id = s(f, 'id')
   if (!isId(id)) redirect(ADMIN_BASE)
-  await q(`update shipments set product=$2, quantity=$3, total_freight=$4, comment=$5, updated_at=now() where id=$1`, [
-    id, cap(opt(f, 'product'), 200), cap(opt(f, 'quantity'), 100), cap(opt(f, 'totalFreight'), 100), cap(opt(f, 'comment'), 500),
-  ])
-  redirect(`${ADMIN_BASE}/shipments/${id}`)
+  const back = `${ADMIN_BASE}/shipments/${id}`
+  const email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+  const senderEmail = s(f, 'senderEmail').toLowerCase()
+  const receiverEmail = s(f, 'receiverEmail').toLowerCase()
+  if ((senderEmail && !email.test(senderEmail)) || (receiverEmail && !email.test(receiverEmail))) redirect(`${back}?error=email`)
+  if (!s(f, 'senderName') || !s(f, 'receiverName') || !s(f, 'method')) redirect(`${back}?error=missing`)
+  await q(
+    `update shipments set method=$2, weight=$3, description=$4,
+       sender_name=$5, sender_phone=$6, sender_email=$7, sender_address=$8,
+       receiver_name=$9, receiver_phone=$10, receiver_email=$11, receiver_address=$12,
+       product=$13, quantity=$14, total_freight=$15, comment=$16, packages=$17::jsonb, updated_at=now() where id=$1`,
+    [
+      id, cap(s(f, 'method'), 60), cap(opt(f, 'weight'), 60), cap(opt(f, 'description'), 500),
+      cap(s(f, 'senderName'), 120), cap(opt(f, 'senderPhone'), 50), senderEmail || null, cap(opt(f, 'senderAddress'), 250),
+      cap(s(f, 'receiverName'), 120), cap(opt(f, 'receiverPhone'), 50), receiverEmail || null, cap(opt(f, 'receiverAddress'), 250),
+      cap(opt(f, 'product'), 200), cap(opt(f, 'quantity'), 100), cap(opt(f, 'totalFreight'), 100), cap(opt(f, 'comment'), 500),
+      JSON.stringify(parsePackages(f)),
+    ],
+  )
+  redirect(`${back}?saved=1`)
+}
+
+/** Set, change or clear the estimated delivery date. */
+export async function updateEta(f: FormData) {
+  await requireAdmin()
+  const id = s(f, 'id')
+  if (!isId(id)) redirect(ADMIN_BASE)
+  const clear = s(f, 'clear') === '1'
+  const eta = clear ? null : s(f, 'eta')
+  if (!clear && !/^\d{4}-\d{2}-\d{2}$/.test(eta ?? '')) redirect(`${ADMIN_BASE}/shipments/${id}?error=eta`)
+  await q('update shipments set eta=$2, updated_at=now() where id=$1', [id, eta])
+  redirect(`${ADMIN_BASE}/shipments/${id}?saved=1`)
 }
 
 export async function addEvent(f: FormData) {
@@ -151,4 +180,17 @@ export async function deleteMessage(f: FormData) {
   await requireAdmin()
   if (isId(s(f, 'id'))) await q('delete from contact_messages where id=$1', [s(f, 'id')])
   redirect(ADMIN_BASE + '/messages')
+}
+
+export async function setReviewStatus(f: FormData) {
+  await requireAdmin()
+  if (isId(s(f, 'id')) && ['APPROVED', 'REJECTED', 'PENDING'].includes(s(f, 'status')))
+    await q('update reviews set status=$2 where id=$1', [s(f, 'id'), s(f, 'status')])
+  redirect(ADMIN_BASE + '/reviews')
+}
+
+export async function deleteReview(f: FormData) {
+  await requireAdmin()
+  if (isId(s(f, 'id'))) await q('delete from reviews where id=$1', [s(f, 'id')])
+  redirect(ADMIN_BASE + '/reviews')
 }

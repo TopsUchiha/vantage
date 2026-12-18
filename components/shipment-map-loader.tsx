@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 
-// Leaflet only runs in the browser, so it is loaded without server rendering.
+// Mapbox GL only runs in the browser, so it is loaded without server rendering.
 export const ShipmentMap = dynamic(() => import('@/components/shipment-map'), {
   ssr: false,
   loading: () => (

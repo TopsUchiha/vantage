@@ -27,6 +27,8 @@ const TONES: Record<string, string> = {
   NEW: 'bg-gold/15 text-gold ring-gold/30',
   REPLIED: 'bg-sky/15 text-sky ring-sky/30',
   ARCHIVED: 'bg-white/5 text-white/50 ring-white/15',
+  APPROVED: 'bg-gold/15 text-gold ring-gold/30',
+  REJECTED: 'bg-red-500/15 text-red-300 ring-red-400/30',
 }
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
