@@ -149,18 +149,36 @@ export async function updateEta(f: FormData) {
 
 export async function addEvent(f: FormData) {
   await requireAdmin()
-  const id = s(f, 'id'), status = s(f, 'status'), location = s(f, 'location')
+  const id = s(f, 'id'), status = s(f, 'status'), typed = cap(s(f, 'location'), 150) ?? ''
   if (!isId(id)) redirect(ADMIN_BASE)
-  if (!STATUSES.includes(status) || !location) redirect(`${ADMIN_BASE}/shipments/${id}?error=invalid`)
-  const g = await geocode(location)
+  const back = `${ADMIN_BASE}/shipments/${id}`
+  if (!STATUSES.includes(status)) redirect(`${back}?error=invalid`)
+  const [sh] = await q(
+    'select current_location, current_lat, current_lng, destination, dest_lat, dest_lng from shipments where id=$1',
+    [id],
+  )
+  if (!sh) redirect(ADMIN_BASE)
+
+  let loc = { name: sh.current_location as string | null, lat: sh.current_lat as number | null, lng: sh.current_lng as number | null }
+  if (status === 'DELIVERED') {
+    // Delivered: the shipment is at its destination
+    loc = { name: sh.destination, lat: sh.dest_lat, lng: sh.dest_lng }
+  } else if (typed && typed !== sh.current_location) {
+    // A new place was typed: put it on the map, or refuse so the pin never silently disappears
+    const g = await geocode(typed)
+    if (!g) redirect(`${back}?error=location`)
+    loc = { name: typed, lat: g.lat, lng: g.lng }
+  } else if (!typed && !loc.name) {
+    redirect(`${back}?error=invalid`)
+  }
   await q(
     `update shipments set status=$2, current_location=$3, current_lat=$4, current_lng=$5, updated_at=now() where id=$1`,
-    [id, status, location, g?.lat ?? null, g?.lng ?? null],
+    [id, status, loc.name, loc.lat, loc.lng],
   )
   await q(`insert into shipment_events(shipment_id, status, location, description) values ($1,$2,$3,$4)`, [
-    id, status, location, opt(f, 'description'),
+    id, status, loc.name, cap(opt(f, 'description'), 300),
   ])
-  redirect(`${ADMIN_BASE}/shipments/${id}`)
+  redirect(`${back}?saved=1`)
 }
 
 export async function deleteShipment(f: FormData) {

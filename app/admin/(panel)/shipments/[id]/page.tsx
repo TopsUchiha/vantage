@@ -33,6 +33,7 @@ export default async function ShipmentAdmin({
     missing: 'Sender name, receiver name and shipping method are required.',
     eta: 'Choose a valid date for the estimated delivery.',
     invalid: 'Status and location are required.',
+    location: "We couldn't find that place on the map. Try a city and country, e.g. Dubai, UAE.",
   }
   if (!isId(id)) notFound()
   const [[s], events] = await Promise.all([
@@ -95,11 +96,11 @@ export default async function ShipmentAdmin({
       <form action={addEvent} className={`${ui.card} space-y-4`}>
         <input type="hidden" name="id" value={s.id} />
         <h2 className={ui.h2}>Update status / location</h2>
-        <p className="text-[15px] text-white/60">The location is placed on the map automatically. Use a city and country, e.g. &quot;Dubai, UAE&quot;.</p>
+        <p className="text-[15px] text-white/60">Type where the shipment is now and it is placed on the map automatically. Use a city and country, e.g. &quot;Dubai, UAE&quot;. Choosing Delivered moves it to the destination.</p>
         <select name="status" defaultValue={s.status} className={ui.input}>
           {STATUSES.map((k) => <option key={k} value={k}>{STATUS_LABELS[k]}</option>)}
         </select>
-        <input name="location" required defaultValue={s.current_location ?? ''} placeholder="Location *" className={ui.input} />
+        <input name="location" defaultValue={s.current_location ?? ''} placeholder="Current location (City, Country)" className={ui.input} />
         <input name="description" placeholder="Note (shown to customer)" className={ui.input} />
         <button className={`${ui.primary} w-full`}>Save update</button>
       </form>
